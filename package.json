@@ -12,6 +12,11 @@
     "android": "bun --cwd apps/client android",
     "ios": "bun --cwd apps/client ios",
     "typecheck": "bun --cwd apps/client typecheck",
-    "doctor": "bun --cwd apps/client doctor"
+    "doctor": "bun --cwd apps/client doctor",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

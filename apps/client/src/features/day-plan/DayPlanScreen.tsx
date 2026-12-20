@@ -11,6 +11,8 @@ import {
   ViewStyle,
 } from 'react-native';
 
+import { getOrderedTravelSegments } from '@/data/planning';
+
 /**
  * 当天计划中的一个行程节点。数据结构只描述页面需要的内容，后续可以直接映射到共享数据模型。
  */
@@ -129,7 +131,8 @@ function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
 
   const placeById = new Map(day.places.map((place) => [place.id, place]));
   const segmentsByFrom = new Map<string, SharedDayPlan['travelSegments']>();
-  day.travelSegments.forEach((segment) => {
+  const orderedSegments = getOrderedTravelSegments(day);
+  orderedSegments.forEach((segment) => {
     const existing = segmentsByFrom.get(segment.fromPlaceId) ?? [];
     existing.push(segment);
     segmentsByFrom.set(segment.fromPlaceId, existing);
@@ -140,7 +143,7 @@ function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
   day.places.forEach((place, index) => {
     // 共享数据中的第一段交通有时从酒店出发。没有对应地点时，把它保留在第一张卡片之前。
     if (index === 0) {
-      day.travelSegments.filter((segment) => !placeById.has(segment.fromPlaceId)).forEach((segment) => {
+      orderedSegments.filter((segment) => !placeById.has(segment.fromPlaceId)).forEach((segment) => {
         matchedSegmentIds.add(segment.id);
         entries.push({
           type: 'travel',
@@ -183,7 +186,7 @@ function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
   });
 
   // 如果某条交通段引用了尚未导入的地点，仍然保留它，避免路线信息静默丢失。
-  day.travelSegments.filter((segment) => !matchedSegmentIds.has(segment.id)).forEach((segment) => {
+  orderedSegments.filter((segment) => !matchedSegmentIds.has(segment.id)).forEach((segment) => {
     entries.push({
       type: 'travel',
       id: segment.id,
