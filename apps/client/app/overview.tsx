@@ -39,6 +39,8 @@ export default function OverviewRoute() {
       onToggleTask={toggleTask}
       onNavigate={(destination) => {
         if (destination === 'day-plan') router.push('/day-plan');
+        if (destination === 'tasks') router.push('/tasks');
+        if (destination === 'map') router.push('/discover');
       }}
     />
   );

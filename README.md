@@ -28,6 +28,7 @@ jptool 是给三人日本旅行使用的跨端旅行执行工具。
 - [MVP 设计](docs/mvp-design.md)
 - [数据关系](docs/data-model.md)
 - [开发优先级](docs/development-plan.md)
+- [最终产品形态](docs/final-product.md)
 
 ## 当前状态
 
@@ -35,6 +36,9 @@ P0 已开始实现，客户端位于 `apps/client`。
 
 - 总览页：`/overview`
 - 当天计划页：`/day-plan`
+- 准备与票券：`/tasks`
+- AA 记账：`/expenses`
+- 附近发现：`/discover`
 - 根路由会自动进入旅行总览
 
 本地运行：

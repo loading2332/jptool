@@ -20,7 +20,7 @@ export default function DayPlanRoute() {
       onAdjustPlan={() => setAdjustmentNotice('清水寺预约仍待确认，已把锦市场保留为室内备选。')}
       onClearAdjustment={() => { setAdjustmentNotice(undefined); setSelectedPlace(undefined); }}
       adjustmentNotice={selectedPlace ? `${selectedPlace} 已打开共同讨论。你可以点击状态标签，切换为已确认或条件安排。` : adjustmentNotice}
-      onOpenMap={() => { setSelectedPlace(undefined); setAdjustmentNotice('已准备京都当天路线，可继续接入地图导航。'); }}
+      onOpenMap={() => router.push('/discover')}
     />
   );
 }
