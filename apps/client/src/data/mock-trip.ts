@@ -56,6 +56,17 @@ export type TripTask = {
   ownerId?: string;
 };
 
+export type TripExpense = {
+  id: string;
+  title: string;
+  amount: number;
+  currency: string;
+  payerId: string;
+  participantIds: string[];
+  status: 'pending' | 'confirmed' | 'settled';
+  spentAt: string;
+};
+
 export type MockTrip = {
   id: string;
   name: string;
@@ -66,6 +77,7 @@ export type MockTrip = {
   route: string[];
   dayPlans: DayPlan[];
   tasks: TripTask[];
+  expenses?: TripExpense[];
 };
 
 export const mockTrip: MockTrip = {

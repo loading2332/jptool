@@ -13,7 +13,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@react-native-async-storage/async-storage": "2.2.0",
-        "@react-native-community/netinfo": "^11.4.1",
+        "@react-native-community/netinfo": "12.0.1",
         "@supabase/supabase-js": "^2.120.1",
         "expo": "~58.1.4",
         "expo-constants": "~58.0.16",
@@ -325,7 +325,7 @@
 
     "@react-native-async-storage/async-storage": ["@react-native-async-storage/async-storage@2.2.0", "https://registry.npmmirror.com/@react-native-async-storage/async-storage/-/async-storage-2.2.0.tgz", { "dependencies": { "merge-options": "^3.0.4" }, "peerDependencies": { "react-native": "^0.0.0-0 || >=0.65 <1.0" } }, "sha512-gvRvjR5JAaUZF8tv2Kcq/Gbt3JHwbKFYfmb445rhOj6NUMx3qPLixmDx5pZAyb9at1bYvJ4/eTUipU5aki45xw=="],
 
-    "@react-native-community/netinfo": ["@react-native-community/netinfo@11.5.2", "https://registry.npmmirror.com/@react-native-community/netinfo/-/netinfo-11.5.2.tgz", { "peerDependencies": { "react": "*", "react-native": ">=0.59" } }, "sha512-/g0m65BtX9HU+bPiCH2517bOHpEIUsGrWFXDzi1a5nNKn5KujQgm04WhL7/OSXWKHyrT8VVtUoJA0XKRxueBpQ=="],
+    "@react-native-community/netinfo": ["@react-native-community/netinfo@12.0.1", "https://registry.npmmirror.com/@react-native-community/netinfo/-/netinfo-12.0.1.tgz", { "peerDependencies": { "react": "*", "react-native": ">=0.59" } }, "sha512-P/3caXIvfYSJG8AWJVefukg+ZGRPs+M4Lp3pNJtgcTYoJxCjWrKQGNnCkj/Cz//zWa/avGed0i/wzm0T8vV2IQ=="],
 
     "@react-native/asset-utils": ["@react-native/asset-utils@0.88.2", "https://registry.npmmirror.com/@react-native/asset-utils/-/asset-utils-0.88.2.tgz", {}, "sha512-pgCxATgFs5rR7f61ZluwEIW4WDc3qH9HlFqY9NxBO02SgoO9pfhMG/RmDu3TlVLprsfXGLb5hStbd2VEnnARCg=="],
 

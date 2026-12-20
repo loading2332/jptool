@@ -160,3 +160,7 @@ alter publication supabase_realtime add table public.day_plans;
 alter publication supabase_realtime add table public.plan_items;
 alter publication supabase_realtime add table public.tasks;
 alter publication supabase_realtime add table public.expenses;
+alter publication supabase_realtime add table public.places;
+alter publication supabase_realtime add table public.trip_members;
+alter publication supabase_realtime add table public.places;
+alter publication supabase_realtime add table public.trip_members;

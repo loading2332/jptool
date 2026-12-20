@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   SafeAreaView,
@@ -113,7 +113,22 @@ export function mapTripToPrepExpenseData(trip: MockTrip): PrepExpenseData {
   return {
     travelers: trip.travelers.map((traveler) => ({ id: traveler.id, name: traveler.name, initial: traveler.initials, color: traveler.color })),
     tasks,
-    expenses: defaultData.expenses,
+    expenses: trip.expenses?.map((expense) => {
+      const payer = travelerById.get(expense.payerId);
+      const participantCount = Math.max(expense.participantIds.length, 1);
+      return {
+        id: expense.id,
+        title: expense.title,
+        category: '共同支出',
+        payer: payer?.name ?? '旅伴',
+        payerInitial: payer?.initials ?? '?',
+        payerColor: payer?.color ?? '#6879B7',
+        amount: expense.amount,
+        splitLabel: `每人 ${formatMoney(Math.round(expense.amount / participantCount))}`,
+        status: expense.status === 'pending' ? '待确认' : '已平分',
+        dateLabel: expense.spentAt.slice(5).replace('-', '/'),
+      };
+    }) ?? defaultData.expenses,
   };
 }
 
@@ -138,6 +153,11 @@ export function PrepExpenseScreen({
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftAmount, setDraftAmount] = useState('');
+
+  useEffect(() => {
+    setTaskState(Object.fromEntries(data.tasks.map((task) => [task.id, task.status])));
+    setExpenseState(data.expenses);
+  }, [data]);
 
   const completedCount = Object.values(taskState).filter((status) => status === '已完成').length;
   const totalExpense = expenseState.reduce((sum, expense) => sum + expense.amount, 0);

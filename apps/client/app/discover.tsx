@@ -3,14 +3,24 @@ import { useRouter } from 'expo-router';
 
 import DiscoverScreen, { type DiscoverItem } from '@/features/discover/DiscoverScreen';
 import { searchNearbyActivities } from '@/integrations/activities';
+import { useTripSession } from '@/state/trip-session';
 
 export default function DiscoverRoute() {
   const router = useRouter();
+  const { trip } = useTripSession();
+  const sourceDay = trip.dayPlans[0];
   const [items, setItems] = useState<DiscoverItem[]>();
 
   useEffect(() => {
     let active = true;
-    void searchNearbyActivities({ city: '京都', date: '2027-01-21' }).then((activities) => {
+    if (!sourceDay) return undefined;
+    const firstPlace = sourceDay.places[0];
+    void searchNearbyActivities({
+      city: sourceDay.city,
+      date: sourceDay.date,
+      latitude: firstPlace?.coordinates?.latitude,
+      longitude: firstPlace?.coordinates?.longitude,
+    }).then((activities) => {
       if (!active) return;
       setItems(activities.map((activity) => ({
         id: activity.id,
@@ -25,7 +35,7 @@ export default function DiscoverRoute() {
       })));
     });
     return () => { active = false; };
-  }, []);
+  }, [sourceDay]);
 
   return (
     <DiscoverScreen
