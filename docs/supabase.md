@@ -8,7 +8,7 @@
 
 ## 2. 配置客户端
 
-复制 `.env.example` 为 `.env.local`，填写以下变量。
+复制 `apps/client/.env.example` 为 `apps/client/.env.local`，填写以下变量。
 
 ```text
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co

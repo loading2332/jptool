@@ -27,6 +27,9 @@ export interface ActivitiesProvider {
   searchNearby(request: NearbySearchRequest): Promise<NearbyActivity[]>;
 }
 
+import { getSupabaseClient } from '@/infrastructure/supabase/client';
+import type { Database } from '@/infrastructure/supabase/types';
+
 const localActivities: NearbyActivity[] = [
   {
     id: 'sannenzaka-coffee',
@@ -87,9 +90,47 @@ class ProxyActivitiesProvider implements ActivitiesProvider {
   }
 }
 
+class SupabaseActivitiesProvider implements ActivitiesProvider {
+  constructor(private readonly tripId: string) {}
+
+  async searchNearby(request: NearbySearchRequest) {
+    const client = getSupabaseClient();
+    if (!client) return [];
+    const start = `${request.date}T00:00:00.000Z`;
+    const end = `${request.date}T23:59:59.999Z`;
+    const { data, error } = await client
+      .from('activity_suggestions')
+      .select('*')
+      .eq('trip_id', this.tripId)
+      .eq('city', request.city)
+      .gte('starts_at', start)
+      .lte('starts_at', end)
+      .order('starts_at', { ascending: true });
+    if (error) throw error;
+    const rows = (data ?? []) as Database['public']['Tables']['activity_suggestions']['Row'][];
+    return rows.map((item) => ({
+      id: item.id,
+      title: item.title,
+      subtitle: item.category,
+      category: item.category,
+      distanceMeters: calculateDistanceMeters(request.latitude, request.longitude, item.latitude, item.longitude),
+      timeLabel: item.starts_at ? formatActivityTime(item.starts_at, item.ends_at) : '当天可去',
+      detail: item.description ?? '来自旅行空间的活动建议。',
+      accent: item.category.includes('活动') ? 'red' : 'green',
+      filter: item.category.includes('活动') ? 'event' : 'nearby',
+      source: 'proxy',
+      sourceUrl: item.source_url ?? undefined,
+      startsAt: item.starts_at ?? undefined,
+    } satisfies NearbyActivity));
+  }
+}
+
 export function createActivitiesProvider(): ActivitiesProvider {
   const endpoint = process.env.EXPO_PUBLIC_ACTIVITIES_API_URL;
-  return endpoint ? new ProxyActivitiesProvider(endpoint) : new LocalActivitiesProvider();
+  if (endpoint) return new ProxyActivitiesProvider(endpoint);
+  const tripId = process.env.EXPO_PUBLIC_TRIP_ID;
+  if (tripId && getSupabaseClient()) return new SupabaseActivitiesProvider(tripId);
+  return new LocalActivitiesProvider();
 }
 
 export async function searchNearbyActivities(request: NearbySearchRequest) {
@@ -99,4 +140,25 @@ export async function searchNearbyActivities(request: NearbySearchRequest) {
   } catch {
     return new LocalActivitiesProvider().searchNearby(request);
   }
+}
+
+function calculateDistanceMeters(
+  fromLatitude: number | undefined,
+  fromLongitude: number | undefined,
+  toLatitude: number | null,
+  toLongitude: number | null,
+) {
+  if (fromLatitude == null || fromLongitude == null || toLatitude == null || toLongitude == null) return 0;
+  const earthRadius = 6371000;
+  const latitudeDelta = (toLatitude - fromLatitude) * Math.PI / 180;
+  const longitudeDelta = (toLongitude - fromLongitude) * Math.PI / 180;
+  const a = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(fromLatitude * Math.PI / 180) * Math.cos(toLatitude * Math.PI / 180) * Math.sin(longitudeDelta / 2) ** 2;
+  return Math.round(earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function formatActivityTime(startsAt: string, endsAt: string | null) {
+  const start = startsAt.slice(11, 16);
+  const end = endsAt?.slice(11, 16);
+  return end ? `${start}–${end}` : `${start} 开始`;
 }
