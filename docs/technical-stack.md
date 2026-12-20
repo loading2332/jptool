@@ -1,159 +1,186 @@
 # jptool 技术栈建议
 
-## 1. 选择原则
+## 1. 先解释为什么改成跨端
 
-jptool 第一版要验证的是三件事：
+移动网页和跨端应用解决的是两个不同问题。
 
-- 手机端是否能快速看懂当天路线
-- 三个人的修改是否能及时同步
-- 改动一个安排后，系统是否能解释受影响的内容
+移动网页的优点是打开链接就能用，适合验证产品和邀请朋友加入。它对系统分享、离线缓存、二维码、文件和通知的能力受浏览器限制。
 
-因此，技术栈优先支持移动网页、关系数据和实时协作。第一版不为了完整而自建地图、交通和预订基础设施。
+跨端应用使用一套主要代码支持 iOS 和 Android，也可以输出 Web 版本。它更适合长期放在手机里使用，并且更容易接入系统分享、文件、相机、通知和离线能力。
+
+jptool 需要在旅行中快速打开票券、二维码、地址和当天计划，因此采用跨端客户端。为了保持低门槛，仍然保留 Web 入口。
 
 ## 2. 推荐技术栈
 
-### 前端
+### 客户端
 
-- Next.js
-- React
+- Expo
+- React Native
+- React Native Web
+- Expo Router
 - TypeScript
-- Tailwind CSS
-- shadcn/ui
+- Tailwind CSS 方案 NativeWind
+- shadcn/ui 风格的跨端基础组件
 - TanStack Query
 - Zustand
 - React Hook Form
 - Zod
-- dnd-kit
+- dnd-kit 或 React Native Gesture Handler
 - date-fns
-- Lucide React
+- Lucide React Native
 
-### 后端和数据
+Expo 是 React Native 的开发和构建工具链。React Native 负责把 React 界面渲染为 iOS 和 Android 的原生界面，React Native Web 负责复用大部分界面逻辑到浏览器。
+
+### 地图
+
+- iOS 和 Android 使用原生地图适配器
+- Web 使用 MapLibre GL JS
+- 导航按钮先跳转到 Google Maps 或其他地图应用
+- 未来需要完整路线时，再接入地理编码和公共交通服务
+
+地图必须被放在一个统一的地图接口后面。页面只关心显示地点和路线，具体使用哪家地图服务由适配器决定。
+
+### 数据和身份
 
 - Supabase PostgreSQL
 - Supabase Auth
 - Supabase Realtime
 - Supabase Storage
-- Supabase Edge Functions
 
-### 地图和外部服务
+Supabase 是托管后端。托管后端指云服务负责维护数据库、身份、文件和实时连接，第一版不需要自己维护这些基础设施。
 
-- MapLibre GL JS
-- 一个兼容 MapLibre 的地图瓦片服务
-- Google Maps 或其他地图应用的外部导航链接
-- 后续再接入地理编码和公共交通路线服务
+- PostgreSQL 保存旅行、地点、日程、任务、决定和费用
+- Auth 管理成员身份
+- Realtime 同步已经提交的计划变化
+- Storage 保存二维码和票券截图
+
+### Rust 基建
+
+- Rust
+- Axum
+- Tokio
+- SQLx
+- Serde
+- Tracing
+- PostgreSQL
+
+Rust 用于和界面无关、需要稳定约束和充分测试的领域逻辑，不强行替代所有 TypeScript 代码。
+
+第一阶段优先使用 Rust 实现：
+
+- 日程时间冲突检查
+- 移动时间和营业时间约束检查
+- 删除、延后或替换安排后的改动影响计算
+- 费用分摊计算
+- 攻略解析后的结构化数据校验
+
+这些能力放在 `crates/domain`，由 Rust API 通过 Axum 暴露给客户端。后续如果需要在客户端提前预览结果，再把稳定的领域模块编译为 WebAssembly。
+
+### TypeScript 服务端和脚本
+
+- Bun 作为包管理器和 JavaScript / TypeScript 脚本运行时
+- Bun workspaces 管理跨端应用和共享包
+- `apps/client` 保存 Expo 客户端
+- `apps/web` 保存 Web 入口，或者由 Expo Web 输出
+- `packages/contracts` 保存 TypeScript 端的接口类型和 Zod schema
+- `services/api` 如果需要轻量的边缘接口，可使用 Bun + Hono
+
+核心领域计算优先放在 Rust。Bun 负责前端依赖、开发脚本和轻量接口，不与 Rust 服务重复实现同一套规则。
 
 ### AI 和攻略导入
 
-第一版先支持手动添加和文字粘贴。需要自动解析时，使用服务端调用的 OpenAI Responses API，并通过 Zod 校验结构化结果。
+第一版先支持手动添加和文字粘贴。需要自动解析时，从 Rust 或 Bun 服务端调用模型，并使用 Zod 校验结果。
 
 AI 只负责提取地点、日期、时间和备注。地点是否正确、是否进入计划，由用户确认。
 
 ### 测试和部署
 
 - Vitest
-- React Testing Library
+- React Native Testing Library
 - Playwright
+- cargo test
+- cargo clippy
+- cargo fmt --check
 - GitHub Actions
+- Expo EAS Build
 - Vercel
 - Supabase
-- pnpm
+- Rust 服务部署到 Fly.io、Railway 或同类容器平台
 
-## 3. 每个技术的职责
+Vitest 负责 TypeScript 端测试，`cargo test` 负责 Rust 领域模块测试，Playwright 负责 Web 入口的完整流程测试。
 
-### Next.js
-
-Next.js 是前端页面和服务端请求的应用框架。它负责页面路由、服务端渲染和部署入口，适合先做一个移动优先网页应用。
-
-### TypeScript
-
-TypeScript 为数据对象规定形状。jptool 有旅行、地点、日程、任务、投票和费用等关系数据，明确的数据类型可以减少页面和数据库之间的误用。
-
-### Supabase
-
-Supabase 是托管后端。托管后端指由云服务负责维护数据库、登录、文件存储和实时连接，第一版不用自己维护服务器。
-
-- PostgreSQL 保存关系数据
-- Auth 管理成员身份
-- Realtime 同步三个人的修改
-- Storage 保存二维码和票券截图
-- Edge Functions 放置服务端解析和外部 API 调用
-
-### TanStack Query
-
-它负责从服务器读取数据、缓存数据和刷新数据。页面不需要自己处理重复请求和缓存失效。
-
-### Zustand
-
-它只保存页面短暂状态，例如当前打开的日期、地图和时间线的显示模式、临时编辑内容。旅行计划的真实数据仍然保存在 Supabase 中。
-
-### Zod
-
-Zod 用来检查外部输入。攻略解析结果、表单数据和服务端返回值都要先通过校验，避免错误数据直接进入日程。
-
-### MapLibre
-
-MapLibre 负责在页面内显示地图和地点关系。第一版不自己实现完整导航，用户点击导航按钮后打开外部地图应用。
-
-### Playwright
-
-Playwright 用来测试完整用户流程，例如创建旅行、加入成员、添加地点、调整路线和查看改动影响。这个项目的价值发生在多个页面和成员协作之间，只测单个函数不够。
-
-## 4. 推荐的代码结构
+## 3. 推荐的代码结构
 
 ```text
 jptool/
-├─ app/                         # 页面路由
-│  ├─ page.tsx                  # 旅行入口
-│  ├─ trip/[tripId]/page.tsx    # 旅行总览
-│  ├─ trip/[tripId]/day/[date]/ # 当天计划
-│  └─ trip/[tripId]/tasks/      # 任务和票券
-├─ modules/                     # 业务模块
-│  ├─ trip-planning/            # 旅行和日程
-│  ├─ place-resolution/         # 地点核对
-│  ├─ schedule-validation/      # 冲突检查
-│  ├─ change-impact/            # 改动影响
-│  ├─ collaboration/            # 投票和共同确认
-│  ├─ task-booking/             # 任务和预约
-│  └─ expense-ledger/           # 费用结算
-├─ adapters/                    # 外部服务适配器
-│  ├─ maps/
-│  ├─ guide-import/
-│  └─ ai/
-├─ lib/                         # 数据库客户端和通用工具
-├─ components/                  # 可复用界面
-├─ tests/                       # 单元和端到端测试
-└─ supabase/                    # 数据库迁移和策略
+├─ apps/
+│  ├─ client/                  # Expo 跨端客户端
+│  └─ web/                     # Web 入口，可由 Expo Web 输出
+├─ packages/
+│  ├─ contracts/               # TypeScript 接口、Zod schema
+│  ├─ ui/                      # 跨端基础界面
+│  └─ config/                  # 共享配置
+├─ services/
+│  └─ api/                     # Bun 轻量接口或 Rust API 的代理层
+├─ crates/
+│  ├─ domain/                  # 日程、改动影响、费用等核心逻辑
+│  └─ api/                     # Axum HTTP 服务
+├─ supabase/
+│  ├─ migrations/              # 数据库迁移
+│  └─ policies/                # 访问策略
+├─ tests/
+│  ├─ e2e/                     # Playwright
+│  └─ fixtures/                # 测试数据
+├─ package.json
+├─ bun.lock
+└─ Cargo.toml
 ```
 
-## 5. 关键设计约束
+## 4. 模块接口
 
-### 5.1 页面不直接写数据库
+页面不直接写数据库，也不直接调用具体地图或模型供应商。
 
-页面只调用模块提供的接口。这样数据库字段变化时，不需要在每个页面里重复修改逻辑。
+```text
+GuideIngestor.import(input) -> SourceDocument + PlaceDraft[]
+PlaceResolver.resolve(placeDraft) -> PlaceCandidate
+TripPlanner.addItem(dayPlanId, placeId, position) -> PlanItem
+TripPlanner.moveItem(itemId, newPosition) -> DayPlan
+ScheduleValidator.validate(dayPlan) -> Conflict[]
+ChangeImpact.calculate(changeCommand) -> ImpactReport
+DecisionManager.resolve(decisionId, optionId) -> DecisionResult
+ExpenseLedger.calculate(tripId) -> Settlement
+MapAdapter.getRoute(from, to, mode) -> RouteSummary
+```
 
-### 5.2 外部服务通过适配器接入
+这些接口是业务模块之间的最小沟通面。页面不需要知道 PostgreSQL 字段、地图供应商或 Rust 内部实现。
 
-地图、AI 和攻略导入都可能更换供应商。页面和核心日程逻辑不应该直接依赖某个供应商的字段格式。
+## 5. 为什么不把所有东西都用 Rust
 
-### 5.3 解析结果必须经过用户确认
+Rust 很适合稳定的领域逻辑、并发任务和基础服务，但界面仍然需要 React Native 的生态来处理 iOS、Android 和 Web 的交互。
 
-AI 可能把同名地点、分店或车站识别错误。解析结果先进入待核对状态，确认后才成为正式地点。
+如果把所有客户端界面也改成 Rust，二维码、系统分享、地图、无障碍和跨端 UI 的实现成本都会上升，第一版验证会变慢。
 
-### 5.4 实时同步只同步事实数据
+因此采用分工：
 
-成员正在输入的临时内容不需要实时广播。旅行、日程、决定、任务和费用这些已经提交的数据才进入实时同步。
+- React Native 和 TypeScript 负责界面、交互和平台能力
+- Rust 负责可复用、可测试、与界面无关的核心计算
+- Supabase 负责成熟的数据库、身份、文件和实时连接
+- Bun 负责 JavaScript / TypeScript 的包管理和开发脚本
 
-## 6. 当前不采用的技术方案
+## 6. 第一版的实际落地顺序
 
-- 不先做原生移动应用
-- 不先做微服务
-- 不先接入多个地图和交通供应商
-- 不把 AI 聊天作为主界面
-- 不把所有状态塞进前端全局状态
-- 不在第一版引入事件驱动架构
+第一版不需要一开始启动所有服务。
 
-第一版的复杂度应该放在计划和改动影响的业务逻辑里，而不是放在基础设施上。
+1. Expo 客户端 + Supabase 数据库
+2. 手动地点、当天计划、共同确认和任务
+3. Rust `domain` crate 实现冲突检查和改动影响
+4. Axum API 接入 Rust 领域逻辑
+5. MapLibre 或原生地图适配器
+6. 票券缓存和离线资料
+7. 需要时再加入 AI 攻略解析
+
+这样能让跨端体验先跑起来，同时保留 Rust 作为核心业务逻辑的稳定实现。
 
 ## 7. 当前状态
 
-这是一份技术栈建议。项目目前只有产品设计文档，尚未创建前端、后端或数据库代码。
+这是一份已经调整为跨端和 Rust 方向的技术栈建议。项目目前仍只有产品设计文档和 Git 提交，尚未创建客户端、Rust 服务或数据库代码。
