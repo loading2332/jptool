@@ -2,7 +2,7 @@
 
 ## 决策
 
-jptool 第一版选择 **Expo + React Native + React Native Web**，不选择 Tauri 作为客户端框架。
+jptool 第一版选择 **Expo + React Native + React Native Web**，不选择 Tauri 或 Flutter 作为第一版客户端框架。
 
 ## 为什么这是一个产品决策
 
@@ -17,59 +17,47 @@ jptool 的核心使用场景发生在手机上：
 - 在网络不稳定时查看缓存资料
 - 接收任务和行程变化
 
-因此，第一版优先选择对移动系统能力支持更直接的方案。
+因此，第一版优先选择对移动系统能力支持直接、同时有 Web 入口的方案。
 
-## React Native 和 Expo 的职责
+## Expo 和 React Native 的关系
 
-React Native 负责用 React 编写跨端界面。Expo 提供开发、原生模块、构建、更新和 Web 输出能力。
+React Native 是把 React 界面渲染到原生移动平台的运行时。
 
-同一套主要代码可以服务：
+Expo 是围绕 React Native 提供的开发框架和工具链，包含原生模块、路由、构建、发布和 Web 支持。Expo 官方文档支持使用同一套主要代码构建 Android、iOS 和 Web 应用。
 
-- iOS
-- Android
-- Web
+Expo 不是 WebView 包装器。移动端界面使用 React Native 原生组件，Web 端使用 React Native Web 映射到浏览器元素。
 
-移动应用是主体验，Web 版本用于朋友通过链接快速查看或加入。
+## 为什么这次选 Expo
 
-## Tauri 的特点
+### 1. 手机是主场景
 
-Tauri 让网页前端运行在系统 WebView 中，应用核心主要使用 Rust。它适合已有 Web 应用，希望包装成桌面或移动应用，并且需要使用 Rust 处理系统能力的场景。
+二维码、文件、系统分享、通知、地图、手势和离线存储都属于旅行中会用到的手机能力。Expo 的模块和构建流程可以减少我们自己维护原生工程的工作。
 
-Tauri 2 已支持桌面和移动平台，但移动端系统能力主要通过 Swift、Kotlin 和 Rust 插件连接。官方文档也说明移动端插件覆盖和开发体验仍在持续完善。
+### 2. Web 入口仍然保留
 
-## 为什么这次不选 Tauri
+朋友可以先通过浏览器链接查看或加入。需要长期使用时，再安装 iOS 或 Android 应用。
 
-### 1. 主场景是移动端
+### 3. 与 TypeScript 生态一致
 
-Tauri 的优势更明显地体现在桌面应用和轻量 WebView 包装。jptool 的主要价值发生在手机上的当天路线、票券、地图和临时调整。
+当前项目已经选择 Bun，说明我们希望使用 JavaScript / TypeScript 生态。Expo 可以复用 React、TypeScript、Supabase、Vitest 和现有 Web 开发知识。
 
-### 2. 我们没有 Rust 业务核心
+### 4. 第一版更容易验证
 
-Tauri 的核心优势之一是 Rust 应用核心。当前 jptool 的业务逻辑主要是旅行计划、协作、任务和数据同步，使用 TypeScript 已经足够表达和测试。
+第一版的重点是当天计划、地图、共同确认、任务和改动影响。Expo 能让我们把时间放在这些产品逻辑上，而不是先处理桌面壳、移动 WebView 和原生插件桥接。
 
-为了使用 Tauri 而引入 Rust 核心，会增加语言、插件和构建链的复杂度。
+## 为什么不是 Tauri
 
-### 3. 移动系统能力更重要
+Tauri 让网页前端运行在系统 WebView 中，应用核心主要使用 Rust。它适合已有 Web 应用、桌面端优先或需要 Rust 应用核心的项目。
 
-二维码、文件、系统分享、通知、地图、手势和离线存储属于移动应用的常见能力。Expo SDK 已经提供了较完整的跨端模块和构建流程，能减少我们自己维护原生插件的工作。
+Tauri 2 支持移动端，但移动能力主要通过 Swift、Kotlin 和 Rust 插件连接。jptool 当前没有 Rust 业务核心，主场景也不在桌面端，因此 Tauri 会增加实现路径。
 
-### 4. Web 入口仍然保留
+## 为什么不是 Flutter
 
-选择 React Native 不代表放弃 Web。React Native Web 可以复用大部分界面和业务逻辑，朋友可以直接通过浏览器进入。
+Flutter 是成熟的跨端方案，适合像素级统一的视觉系统、复杂动画和自绘界面。它使用 Dart，界面由 Flutter 自己绘制。
 
-## 选择标准
+jptool 目前的核心是时间线、地图、任务、表单和多人协作。React / TypeScript 生态与现有工具链的衔接更自然，因此第一版选择 Expo。
 
-| 维度 | React Native + Expo | Tauri |
-| --- | --- | --- |
-| 手机端优先 | 强 | 可以支持，但需要更多移动插件判断 |
-| iOS / Android | 直接面向 | 支持，但移动能力依赖插件 |
-| Web 复用 | React Native Web | Web 前端天然复用 |
-| 二维码、文件、分享 | Expo 模块生态 | 通过 Tauri 插件和原生实现 |
-| Rust 依赖 | 不要求业务使用 Rust | 应用核心主要围绕 Rust |
-| 桌面应用 | 不是重点 | 很强 |
-| 第一版验证速度 | 更快 | 需要处理更多跨层配置 |
-
-## 最终方案
+## 最终技术方案
 
 ```text
 客户端
@@ -79,20 +67,19 @@ Tauri 的核心优势之一是 Rust 应用核心。当前 jptool 的业务逻辑
   Expo Router
   TypeScript
 
+包管理和开发
+  Bun
+  Vitest
+  Biome
+
 数据
   Supabase PostgreSQL
   Supabase Auth
   Supabase Realtime
   Supabase Storage
-
-前端基础设施
-  Bun
-  Vitest
-  Biome
-  未来视 Web 构建需求评估 Rolldown
 ```
 
-Rust 继续用于选择前端基础设施，例如 Bun 和 Biome。jptool 的业务层暂时不引入 Rust 服务。
+本项目不要求 Rust 业务代码。Bun 是明确保留的工具链选择，其他技术以产品实现效率、生态成熟度和维护成本为判断标准。
 
 ## 什么时候重新考虑 Tauri
 
@@ -103,4 +90,4 @@ Rust 继续用于选择前端基础设施，例如 Bun 和 Biome。jptool 的业
 - 需要 Rust 负责本地数据库、文件处理或系统级能力
 - Expo 的移动能力无法满足真实需求
 
-在这些条件出现之前，Tauri 会增加实现路径，而不能直接提升这次旅行的核心体验。
+在这些条件出现之前，Expo 更适合 jptool 的移动旅行场景。
