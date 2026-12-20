@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 
 import DayPlanScreen from '@/features/day-plan/DayPlanScreen';
 import { useTripSession } from '@/state/trip-session';
+import { openExternalMapRoute } from '@/integrations/maps';
 import { useState } from 'react';
 
 export default function DayPlanRoute() {
@@ -20,7 +21,19 @@ export default function DayPlanRoute() {
       onAdjustPlan={() => setAdjustmentNotice('清水寺预约仍待确认，已把锦市场保留为室内备选。')}
       onClearAdjustment={() => { setAdjustmentNotice(undefined); setSelectedPlace(undefined); }}
       adjustmentNotice={selectedPlace ? `${selectedPlace} 已打开共同讨论。你可以点击状态标签，切换为已确认或条件安排。` : adjustmentNotice}
-      onOpenMap={() => router.push('/discover')}
+      onOpenMap={() => {
+        const first = sourceDay.places[0];
+        const last = sourceDay.places[sourceDay.places.length - 1];
+        if (last) {
+          void openExternalMapRoute({
+            origin: first ? { name: first.name, ...first.coordinates } : undefined,
+            destination: { name: last.name, ...last.coordinates },
+            waypoints: sourceDay.places.slice(1, -1).map((place) => ({ name: place.name, ...place.coordinates })),
+            mode: 'transit',
+          });
+        }
+        router.push('/discover');
+      }}
     />
   );
 }

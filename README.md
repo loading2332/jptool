@@ -29,6 +29,7 @@ jptool 是给三人日本旅行使用的跨端旅行执行工具。
 - [数据关系](docs/data-model.md)
 - [开发优先级](docs/development-plan.md)
 - [最终产品形态](docs/final-product.md)
+- [地图与活动接入](docs/integrations.md)
 
 ## 当前状态
 
