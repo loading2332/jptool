@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import type { MockTrip } from '@/data/mock-trip';
 
 export type PrepTaskStatus = '已完成' | '待确认' | '待处理';
 
@@ -87,6 +88,34 @@ const defaultData: PrepExpenseData = {
     { id: 'expense-3', title: '清水寺预约费', category: '票券', payer: '阿泽', payerInitial: '泽', payerColor: '#6879B7', amount: 900, splitLabel: '每人 ¥300', status: '已平分', dateLabel: '12/20' },
   ],
 };
+
+/**
+ * 把共享行程模型转换成准备页需要的展示模型。
+ * 这样页面接入真实协作数据时，任务仍然只维护一份来源。
+ */
+export function mapTripToPrepExpenseData(trip: MockTrip): PrepExpenseData {
+  const travelerById = new Map(trip.travelers.map((traveler) => [traveler.id, traveler]));
+  const tasks = trip.tasks.map((task) => {
+    const owner = task.ownerId ? travelerById.get(task.ownerId) : undefined;
+    return {
+      id: task.id,
+      title: task.title,
+      detail: task.dueDate ? `需要在 ${task.dueDate} 前完成` : '由三个人共同确认',
+      category: task.category === 'booking' ? '预约' : task.category === 'document' ? '资料' : task.category === 'packing' ? '行李' : '讨论',
+      owner: owner?.name ?? '全员',
+      ownerInitial: owner?.initials ?? '3',
+      ownerColor: owner?.color ?? '#6879B7',
+      dueLabel: task.dueDate?.slice(5).replace('-', '/'),
+      resourceLabel: task.category === 'booking' ? '打开预约入口' : undefined,
+      status: task.completed ? '已完成' as const : task.category === 'discussion' ? '待确认' as const : '待处理' as const,
+    };
+  });
+  return {
+    travelers: trip.travelers.map((traveler) => ({ id: traveler.id, name: traveler.name, initial: traveler.initials, color: traveler.color })),
+    tasks,
+    expenses: defaultData.expenses,
+  };
+}
 
 function formatMoney(amount: number) {
   return `¥${amount.toLocaleString('zh-CN')}`;
