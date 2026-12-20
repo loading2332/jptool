@@ -39,6 +39,7 @@ export type TripOverviewScreenProps = {
   trip?: TripOverviewData
   onOpenToday?: () => void
   onNavigate?: (destination: 'overview' | 'day-plan' | 'tasks' | 'map') => void
+  onToggleTask?: (taskId: string) => void
 }
 
 const palette = {
@@ -82,6 +83,7 @@ export function TripOverviewScreen({
   trip = defaultTrip,
   onOpenToday,
   onNavigate,
+  onToggleTask,
 }: TripOverviewScreenProps) {
   const completedTasks = trip.tasks.filter((task) => task.status === '已完成').length
 
@@ -166,7 +168,14 @@ export function TripOverviewScreen({
           </View>
           <View style={styles.taskCard}>
             {trip.tasks.map((task, index) => (
-              <View key={task.id} style={[styles.taskRow, index < trip.tasks.length - 1 && styles.taskRowBorder]}>
+              <Pressable
+                key={task.id}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: task.status === '已完成' }}
+                accessibilityLabel={`切换准备事项 ${task.detail}`}
+                onPress={() => onToggleTask?.(task.id)}
+                style={({ pressed }) => [styles.taskRow, index < trip.tasks.length - 1 && styles.taskRowBorder, pressed && styles.taskRowPressed]}
+              >
                 <View style={[styles.taskIcon, task.status === '已完成' && styles.taskIconDone]}>
                   <Text style={[styles.taskIconText, task.status === '已完成' && styles.taskIconTextDone]}>
                     {task.status === '已完成' ? '✓' : '•'}
@@ -177,7 +186,7 @@ export function TripOverviewScreen({
                   <Text style={styles.taskDetail}>{task.detail}</Text>
                 </View>
                 <StatusPill status={task.status} />
-              </View>
+              </Pressable>
             ))}
           </View>
         </View>
@@ -669,6 +678,9 @@ const styles = StyleSheet.create({
   taskRowBorder: {
     borderBottomColor: palette.line,
     borderBottomWidth: 1,
+  },
+  taskRowPressed: {
+    opacity: 0.72,
   },
   taskIcon: {
     alignItems: 'center',

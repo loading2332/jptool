@@ -86,9 +86,12 @@ export type DayPlanScreenProps = {
   day?: DayPlanData | SharedDayPlan;
   onBack?: () => void;
   onOpenItem?: (id: string) => void;
+  onTogglePlaceStatus?: (id: string) => void;
   onOpenNextStop?: () => void;
   onAdjustPlan?: () => void;
+  onClearAdjustment?: () => void;
   onOpenMap?: () => void;
+  adjustmentNotice?: string;
 };
 
 const colors = {
@@ -389,7 +392,7 @@ function TravelSegment({ entry }: { entry: DayPlanTravel }) {
   );
 }
 
-function PlaceCard({ entry, onOpenItem }: { entry: DayPlanPlace; onOpenItem?: (id: string) => void }) {
+function PlaceCard({ entry, onOpenItem, onTogglePlaceStatus }: { entry: DayPlanPlace; onOpenItem?: (id: string) => void; onTogglePlaceStatus?: (id: string) => void }) {
   const accent = entry.accent === 'vermilion' ? colors.vermilion : entry.accent === 'amber' ? colors.amber : colors.moss;
   return (
     <View style={styles.timelineRow}>
@@ -410,6 +413,16 @@ function PlaceCard({ entry, onOpenItem }: { entry: DayPlanPlace; onOpenItem?: (i
         <Text style={styles.placeTitle}>{entry.title}</Text>
         <Text style={styles.placeSubtitle}>{entry.subtitle}</Text>
         <Text style={styles.placeDetail}>{entry.detail}</Text>
+        {onTogglePlaceStatus ? (
+          <Pressable
+            onPress={() => onTogglePlaceStatus(entry.id)}
+            style={styles.consensusAction}
+            accessibilityRole="button"
+            accessibilityLabel={entry.status === 'confirmed' ? `将${entry.title}改为条件安排` : `确认${entry.title}`}
+          >
+            <Text style={styles.consensusActionText}>{entry.status === 'confirmed' ? '已共同确认 · 点击改为条件安排' : '待共同确认 · 点击确认'}</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.placeMetaRow}>
           <View style={styles.placeMetaItem}><Text style={styles.placeMetaIcon}>◷</Text><Text style={styles.placeMetaText}>{entry.duration}</Text></View>
           <View style={styles.placeMetaItem}><Text style={styles.placeMetaIcon}>⌖</Text><Text style={styles.placeMetaText}>{entry.category}</Text></View>
@@ -444,7 +457,7 @@ function NextStop({ next, onOpenNextStop }: { next: DayPlanPlace | undefined; on
   );
 }
 
-export function DayPlanScreen({ day, onBack, onOpenItem, onOpenNextStop, onAdjustPlan, onOpenMap }: DayPlanScreenProps) {
+export function DayPlanScreen({ day, onBack, onOpenItem, onTogglePlaceStatus, onOpenNextStop, onAdjustPlan, onClearAdjustment, onOpenMap, adjustmentNotice }: DayPlanScreenProps) {
   const { width } = useWindowDimensions();
   const resolvedDay = normaliseDayPlan(day ?? defaultDay);
   const contentWidth = Math.max(0, width - 32);
@@ -466,11 +479,22 @@ export function DayPlanScreen({ day, onBack, onOpenItem, onOpenNextStop, onAdjus
         </View>
 
         {resolvedDay.affectedPlan ? <AffectedPlan affectedPlan={resolvedDay.affectedPlan} onAdjustPlan={onAdjustPlan} /> : null}
+        {adjustmentNotice ? (
+          <View style={styles.adjustmentNotice}>
+            <View style={styles.adjustmentNoticeCopy}>
+              <Text style={styles.adjustmentNoticeTitle}>已生成一份可执行备选</Text>
+              <Text style={styles.adjustmentNoticeText}>{adjustmentNotice}</Text>
+            </View>
+            <Pressable onPress={onClearAdjustment} accessibilityRole="button" accessibilityLabel="恢复原计划" style={styles.adjustmentNoticeAction}>
+              <Text style={styles.adjustmentNoticeActionText}>恢复</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <MapOverview day={resolvedDay} width={contentWidth} onOpenMap={onOpenMap} />
         <Legend />
 
         <View style={styles.timelineHeader}><Text style={styles.sectionLabel}>今日安排</Text><Text style={styles.sectionMeta}>{resolvedDay.entries.filter((entry) => entry.type === 'place').length} 个地点 · {resolvedDay.temperature}</Text></View>
-        <View style={styles.timeline}>{resolvedDay.entries.map((entry) => entry.type === 'place' ? <PlaceCard key={entry.id} entry={entry} onOpenItem={onOpenItem} /> : <TravelSegment key={entry.id} entry={entry} />)}</View>
+        <View style={styles.timeline}>{resolvedDay.entries.map((entry) => entry.type === 'place' ? <PlaceCard key={entry.id} entry={entry} onOpenItem={onOpenItem} onTogglePlaceStatus={onTogglePlaceStatus} /> : <TravelSegment key={entry.id} entry={entry} />)}</View>
         <NextStop next={nextPlace} onOpenNextStop={onOpenNextStop} />
 
         <View style={styles.bottomActions}>
@@ -573,6 +597,8 @@ const styles = StyleSheet.create({
   placeTitle: { color: colors.ink, fontSize: 19, lineHeight: 24, fontWeight: '800', marginTop: 10 },
   placeSubtitle: { color: colors.inkFaint, fontSize: 11, marginTop: 2 },
   placeDetail: { color: colors.inkMuted, fontSize: 12, lineHeight: 18, marginTop: 9 },
+  consensusAction: { alignSelf: 'flex-start', marginTop: 9, borderRadius: 8, backgroundColor: colors.surfaceMuted, paddingHorizontal: 8, paddingVertical: 5 },
+  consensusActionText: { color: colors.moss, fontSize: 10, fontWeight: '800' },
   placeMetaRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 },
   placeMetaItem: { flexDirection: 'row', alignItems: 'center', marginRight: 14, marginBottom: 3 },
   placeMetaIcon: { color: colors.inkFaint, fontSize: 13, marginRight: 4 },
@@ -598,6 +624,12 @@ const styles = StyleSheet.create({
   nextStopHint: { color: '#AAB2B5', fontSize: 11, marginTop: 4 },
   nextStopArrow: { color: colors.white, fontSize: 24, fontWeight: '300' },
   bottomActions: { flexDirection: 'row', marginTop: 2 },
+  adjustmentNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, backgroundColor: colors.mossSoft, padding: 12, marginBottom: 12 },
+  adjustmentNoticeCopy: { flex: 1, paddingRight: 10 },
+  adjustmentNoticeTitle: { color: colors.moss, fontSize: 12, fontWeight: '900' },
+  adjustmentNoticeText: { color: colors.inkMuted, fontSize: 11, lineHeight: 16, marginTop: 3 },
+  adjustmentNoticeAction: { borderRadius: 9, backgroundColor: colors.moss, paddingHorizontal: 11, paddingVertical: 8 },
+  adjustmentNoticeActionText: { color: colors.white, fontSize: 11, fontWeight: '900' },
   secondaryAction: { flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   secondaryActionText: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   primaryAction: { flex: 1.05, minHeight: 48, borderRadius: 12, backgroundColor: colors.vermilion, alignItems: 'center', justifyContent: 'center' },

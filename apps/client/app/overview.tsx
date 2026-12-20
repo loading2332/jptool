@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 
 import TripOverviewScreen, { type TripOverviewData } from '@/features/overview/TripOverviewScreen';
-import { mockTrip } from '@/data/mock-trip';
+import { useTripSession } from '@/state/trip-session';
 
 export default function OverviewRoute() {
   const router = useRouter();
+  const { trip: mockTrip, toggleTask } = useTripSession();
   const currentDay = mockTrip.dayPlans[0];
   const tripLength = Math.round((Date.parse(mockTrip.endDate) - Date.parse(mockTrip.startDate)) / 86_400_000) + 1;
   const trip: TripOverviewData = {
@@ -34,6 +35,7 @@ export default function OverviewRoute() {
     <TripOverviewScreen
       trip={trip}
       onOpenToday={() => router.push('/day-plan')}
+      onToggleTask={toggleTask}
       onNavigate={(destination) => {
         if (destination === 'day-plan') router.push('/day-plan');
       }}
