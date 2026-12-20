@@ -3,10 +3,12 @@ import {
   Pressable,
   SafeAreaView,
   ScrollView,
+  StyleProp,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
+  ViewStyle,
 } from 'react-native';
 
 /**
@@ -52,8 +54,36 @@ export type DayPlanData = {
   entries: DayPlanEntry[];
 };
 
+export type SharedDayPlan = {
+  date: string;
+  city: string;
+  title: string;
+  focus?: string;
+  weather: string;
+  alert?: string;
+  places: Array<{
+    id: string;
+    name: string;
+    area?: string;
+    status: 'confirmed' | 'conditional' | 'candidate' | 'backup';
+    startTime?: string;
+    durationMinutes?: number;
+    note?: string;
+    bookingRequired?: boolean;
+    category?: string;
+  }>;
+  travelSegments: Array<{
+    id: string;
+    fromPlaceId: string;
+    toPlaceId: string;
+    mode: string;
+    durationMinutes: number;
+    summary: string;
+  }>;
+};
+
 export type DayPlanScreenProps = {
-  day?: DayPlanData;
+  day?: DayPlanData | SharedDayPlan;
   onBack?: () => void;
   onOpenItem?: (id: string) => void;
   onOpenNextStop?: () => void;
@@ -79,6 +109,81 @@ const colors = {
   white: '#FFFFFF',
 };
 
+function formatDateLabel(dateString: string) {
+  const parts = dateString.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) return dateString;
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  return `${parts[1]} 月 ${parts[2]} 日 · ${weekdays[date.getUTCDay()]}`;
+}
+
+function isSharedDayPlan(day: DayPlanData | SharedDayPlan): day is SharedDayPlan {
+  return 'places' in day && 'travelSegments' in day;
+}
+
+function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
+  if (!isSharedDayPlan(day)) return day;
+
+  const placeById = new Map(day.places.map((place) => [place.id, place]));
+  const segmentsByFrom = new Map<string, SharedDayPlan['travelSegments']>();
+  day.travelSegments.forEach((segment) => {
+    const existing = segmentsByFrom.get(segment.fromPlaceId) ?? [];
+    existing.push(segment);
+    segmentsByFrom.set(segment.fromPlaceId, existing);
+  });
+
+  const entries: DayPlanEntry[] = [];
+  day.places.forEach((place, index) => {
+    // 共享数据中的第一段交通有时从酒店出发。没有对应地点时，把它保留在第一张卡片之前。
+    if (index === 0) {
+      (segmentsByFrom.get('hotel-kyoto') ?? []).forEach((segment) => entries.push({
+        type: 'travel',
+        id: segment.id,
+        mode: segment.mode === 'train' ? '电车' : segment.mode === 'bus' ? '巴士' : segment.mode === 'walk' ? '步行' : segment.mode,
+        duration: `${segment.durationMinutes} 分钟`,
+        detail: segment.summary,
+        from: '住宿',
+        to: place.name,
+      }));
+    }
+
+    entries.push({
+      type: 'place',
+      id: place.id,
+      time: place.startTime ?? '待定',
+      title: place.name,
+      subtitle: `${place.area ?? day.city} · ${place.category === 'food' ? '美食' : place.category === 'shopping' ? '购物' : '京都行程'}`,
+      detail: place.note ?? '留出一点时间，按现场情况慢慢探索。',
+      status: place.status === 'confirmed' ? 'confirmed' : 'conditional',
+      category: place.area ?? day.city,
+      duration: place.durationMinutes ? `约 ${place.durationMinutes} 分钟` : undefined,
+      note: place.bookingRequired ? `需要预约票${place.note ? ` · ${place.note}` : ''}` : place.note,
+      accent: place.status === 'confirmed' ? 'moss' : 'amber',
+    });
+
+    (segmentsByFrom.get(place.id) ?? []).forEach((segment) => {
+      entries.push({
+        type: 'travel',
+        id: segment.id,
+        mode: segment.mode === 'train' ? '电车' : segment.mode === 'bus' ? '巴士' : segment.mode === 'walk' ? '步行' : segment.mode,
+        duration: `${segment.durationMinutes} 分钟`,
+        detail: segment.summary,
+        from: place.name,
+        to: placeById.get(segment.toPlaceId)?.name ?? day.city,
+      });
+    });
+  });
+
+  return {
+    dateLabel: formatDateLabel(day.date),
+    city: day.city,
+    headline: day.focus ?? day.title,
+    weather: day.weather,
+    temperature: day.weather,
+    affectedPlan: day.alert ? { title: '有 1 项安排需要确认', detail: day.alert, actionLabel: '查看变更' } : undefined,
+    entries,
+  };
+}
 const defaultDay: DayPlanData = {
   dateLabel: '1 月 22 日 · 周五',
   city: '京都',
@@ -229,7 +334,7 @@ function MapOverview({ day, width, onOpenMap }: { day: DayPlanData; width: numbe
   );
 }
 
-function MapPin({ style, index, color, label }: { style: object; index: string; color: string; label: string }) {
+function MapPin({ style, index, color, label }: { style: StyleProp<ViewStyle>; index: string; color: string; label: string }) {
   return (
     <View style={[styles.mapPinWrap, style]}>
       <View style={[styles.mapPin, { backgroundColor: color }]}><Text style={styles.mapPinIndex}>{index}</Text></View>
@@ -321,32 +426,33 @@ function NextStop({ next, onOpenNextStop }: { next: DayPlanPlace | undefined; on
   );
 }
 
-export function DayPlanScreen({ day = defaultDay, onBack, onOpenItem, onOpenNextStop, onAdjustPlan, onOpenMap }: DayPlanScreenProps) {
+export function DayPlanScreen({ day, onBack, onOpenItem, onOpenNextStop, onAdjustPlan, onOpenMap }: DayPlanScreenProps) {
   const { width } = useWindowDimensions();
+  const resolvedDay = normaliseDayPlan(day ?? defaultDay);
   const contentWidth = Math.max(0, width - 32);
-  const nextPlace = day.entries.find((entry): entry is DayPlanEntry & { type: 'place' } => entry.type === 'place');
+  const nextPlace = resolvedDay.entries.find((entry): entry is DayPlanEntry & { type: 'place' } => entry.type === 'place');
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Pressable onPress={onBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="返回旅行总览"><Text style={styles.headerButtonText}>‹</Text></Pressable>
-          <View style={styles.headerCenter}><Text style={styles.headerDate}>{day.dateLabel}</Text><Text style={styles.headerCity}>{day.city}</Text></View>
+          <View style={styles.headerCenter}><Text style={styles.headerDate}>{resolvedDay.dateLabel}</Text><Text style={styles.headerCity}>{resolvedDay.city}</Text></View>
           <View style={styles.headerRight}><Pressable style={styles.headerIconButton} accessibilityLabel="打开日历"><Text style={styles.headerIcon}>□</Text></Pressable><Pressable style={styles.headerIconButton} accessibilityLabel="更多操作"><Text style={styles.headerIcon}>•••</Text></Pressable></View>
         </View>
 
         <View style={styles.titleBlock}>
           <View style={styles.titleRule} />
-          <Text style={styles.pageTitle}>{day.city}</Text>
-          <Text style={styles.pageSubtitle}>{day.headline}</Text>
+          <Text style={styles.pageTitle}>{resolvedDay.city}</Text>
+          <Text style={styles.pageSubtitle}>{resolvedDay.headline}</Text>
         </View>
 
-        {day.affectedPlan ? <AffectedPlan affectedPlan={day.affectedPlan} onAdjustPlan={onAdjustPlan} /> : null}
-        <MapOverview day={day} width={contentWidth} onOpenMap={onOpenMap} />
+        {resolvedDay.affectedPlan ? <AffectedPlan affectedPlan={resolvedDay.affectedPlan} onAdjustPlan={onAdjustPlan} /> : null}
+        <MapOverview day={resolvedDay} width={contentWidth} onOpenMap={onOpenMap} />
         <Legend />
 
-        <View style={styles.timelineHeader}><Text style={styles.sectionLabel}>今日安排</Text><Text style={styles.sectionMeta}>{day.entries.filter((entry) => entry.type === 'place').length} 个地点 · {day.temperature}</Text></View>
-        <View style={styles.timeline}>{day.entries.map((entry) => entry.type === 'place' ? <PlaceCard key={entry.id} entry={entry} onOpenItem={onOpenItem} /> : <TravelSegment key={entry.id} entry={entry} />)}</View>
+        <View style={styles.timelineHeader}><Text style={styles.sectionLabel}>今日安排</Text><Text style={styles.sectionMeta}>{resolvedDay.entries.filter((entry) => entry.type === 'place').length} 个地点 · {resolvedDay.temperature}</Text></View>
+        <View style={styles.timeline}>{resolvedDay.entries.map((entry) => entry.type === 'place' ? <PlaceCard key={entry.id} entry={entry} onOpenItem={onOpenItem} /> : <TravelSegment key={entry.id} entry={entry} />)}</View>
         <NextStop next={nextPlace} onOpenNextStop={onOpenNextStop} />
 
         <View style={styles.bottomActions}>
