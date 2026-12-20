@@ -108,7 +108,7 @@ class SupabaseActivitiesProvider implements ActivitiesProvider {
       .order('starts_at', { ascending: true });
     if (error) throw error;
     const rows = (data ?? []) as Database['public']['Tables']['activity_suggestions']['Row'][];
-    return rows.map((item) => ({
+    const activities = rows.map((item) => ({
       id: item.id,
       title: item.title,
       subtitle: item.category,
@@ -122,6 +122,8 @@ class SupabaseActivitiesProvider implements ActivitiesProvider {
       sourceUrl: item.source_url ?? undefined,
       startsAt: item.starts_at ?? undefined,
     } satisfies NearbyActivity));
+    const radius = request.radiusMeters ?? 5000;
+    return activities.filter((activity) => activity.distanceMeters === 0 || activity.distanceMeters <= radius);
   }
 }
 
