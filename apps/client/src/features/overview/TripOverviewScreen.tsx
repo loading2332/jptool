@@ -38,7 +38,7 @@ export type TripOverviewData = {
 export type TripOverviewScreenProps = {
   trip?: TripOverviewData
   onOpenToday?: () => void
-  onNavigate?: (destination: 'overview' | 'day-plan' | 'tasks' | 'map') => void
+  onNavigate?: (destination: 'overview' | 'day-plan' | 'tasks' | 'map' | 'import') => void
   onToggleTask?: (taskId: string) => void
 }
 
@@ -128,6 +128,19 @@ export function TripOverviewScreen({
             <Text style={styles.mapFooterHint}>按城市整理</Text>
           </View>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="整理一段新攻略"
+          onPress={() => onNavigate?.('import')}
+          style={({ pressed }) => [styles.importPrompt, pressed && styles.buttonPressed]}
+        >
+          <View>
+            <Text style={styles.importPromptKicker}>攻略收集</Text>
+            <Text style={styles.importPromptTitle}>还有新的攻略？先放进来，再一起决定</Text>
+          </View>
+          <Text style={styles.importPromptArrow}>→</Text>
+        </Pressable>
 
         <View style={styles.todaySection}>
           <View style={styles.sectionHeadingRow}>
@@ -415,6 +428,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 28,
     overflow: 'hidden',
+  },
+  importPrompt: {
+    alignItems: 'center',
+    backgroundColor: palette.accentSoft,
+    borderRadius: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 28,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  importPromptKicker: {
+    color: palette.accent,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  importPromptTitle: {
+    color: palette.ink,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  importPromptArrow: {
+    color: palette.accent,
+    fontSize: 24,
+    fontWeight: '700',
   },
   mapCardHeader: {
     alignItems: 'flex-start',

@@ -57,6 +57,7 @@ JpTool 是三个人一起旅行时使用的执行工作台。
 - `apps/client/app/tasks.tsx` 准备与票券路由
 - `apps/client/app/expenses.tsx` AA 记账入口
 - `apps/client/app/discover.tsx` 附近发现路由
+- `apps/client/app/import.tsx` 攻略收集路由
 - `apps/client/src/state/trip-session.tsx` 本地旅行会话状态
 - `apps/client/src/data/mock-trip.ts` 共享旅行模型和示例数据
 - `apps/client/src/data/planning.ts` 行程检查和费用基础规则

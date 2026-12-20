@@ -41,6 +41,7 @@ export default function OverviewRoute() {
         if (destination === 'day-plan') router.push('/day-plan');
         if (destination === 'tasks') router.push('/tasks');
         if (destination === 'map') router.push('/discover');
+        if (destination === 'import') router.push('/import');
       }}
     />
   );

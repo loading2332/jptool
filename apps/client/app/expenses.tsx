@@ -16,6 +16,7 @@ export default function ExpensesRoute() {
         if (destination === 'overview') router.push('/overview');
         if (destination === 'day-plan') router.push('/day-plan');
         if (destination === 'tasks') router.push('/tasks');
+        if (destination === 'map') router.push('/discover');
       }}
     />
   );

@@ -39,6 +39,7 @@ P0 已开始实现，客户端位于 `apps/client`。
 - 准备与票券：`/tasks`
 - AA 记账：`/expenses`
 - 附近发现：`/discover`
+- 攻略收集：`/import`
 - 根路由会自动进入旅行总览
 
 本地运行：
