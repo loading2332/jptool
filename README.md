@@ -31,5 +31,22 @@ jptool 是给三人日本旅行使用的跨端旅行执行工具。
 
 ## 当前状态
 
-当前目录只包含产品设计文档，尚未开始实现代码。
+P0 已开始实现，客户端位于 `apps/client`。
+
+- 总览页：`/overview`
+- 当天计划页：`/day-plan`
+- 根路由会自动进入旅行总览
+
+本地运行：
+
+```bash
+bun install
+bun run web
+```
+
+类型检查：
+
+```bash
+bun run typecheck
+```
 

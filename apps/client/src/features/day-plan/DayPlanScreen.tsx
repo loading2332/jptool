@@ -133,18 +133,22 @@ function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
   });
 
   const entries: DayPlanEntry[] = [];
+  const matchedSegmentIds = new Set<string>();
   day.places.forEach((place, index) => {
     // 共享数据中的第一段交通有时从酒店出发。没有对应地点时，把它保留在第一张卡片之前。
     if (index === 0) {
-      (segmentsByFrom.get('hotel-kyoto') ?? []).forEach((segment) => entries.push({
-        type: 'travel',
-        id: segment.id,
-        mode: segment.mode === 'train' ? '电车' : segment.mode === 'bus' ? '巴士' : segment.mode === 'walk' ? '步行' : segment.mode,
-        duration: `${segment.durationMinutes} 分钟`,
-        detail: segment.summary,
-        from: '住宿',
-        to: place.name,
-      }));
+      day.travelSegments.filter((segment) => !placeById.has(segment.fromPlaceId)).forEach((segment) => {
+        matchedSegmentIds.add(segment.id);
+        entries.push({
+          type: 'travel',
+          id: segment.id,
+          mode: segment.mode === 'train' ? '电车' : segment.mode === 'bus' ? '巴士' : segment.mode === 'walk' ? '步行' : segment.mode,
+          duration: `${segment.durationMinutes} 分钟`,
+          detail: segment.summary,
+          from: '住宿',
+          to: place.name,
+        });
+      });
     }
 
     entries.push({
@@ -162,6 +166,7 @@ function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
     });
 
     (segmentsByFrom.get(place.id) ?? []).forEach((segment) => {
+      matchedSegmentIds.add(segment.id);
       entries.push({
         type: 'travel',
         id: segment.id,
@@ -171,6 +176,19 @@ function normaliseDayPlan(day: DayPlanData | SharedDayPlan): DayPlanData {
         from: place.name,
         to: placeById.get(segment.toPlaceId)?.name ?? day.city,
       });
+    });
+  });
+
+  // 如果某条交通段引用了尚未导入的地点，仍然保留它，避免路线信息静默丢失。
+  day.travelSegments.filter((segment) => !matchedSegmentIds.has(segment.id)).forEach((segment) => {
+    entries.push({
+      type: 'travel',
+      id: segment.id,
+      mode: segment.mode,
+      duration: `${segment.durationMinutes} 分钟`,
+      detail: segment.summary,
+      from: segment.fromPlaceId,
+      to: segment.toPlaceId,
     });
   });
 

@@ -1,24 +1,42 @@
-import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
+import TripOverviewScreen, { type TripOverviewData } from '@/features/overview/TripOverviewScreen';
 import { mockTrip } from '@/data/mock-trip';
-import { colors, spacing, typography } from '@/theme';
 
 export default function OverviewRoute() {
+  const router = useRouter();
+  const currentDay = mockTrip.dayPlans[0];
+  const tripLength = Math.round((Date.parse(mockTrip.endDate) - Date.parse(mockTrip.startDate)) / 86_400_000) + 1;
+  const trip: TripOverviewData = {
+    title: mockTrip.name,
+    dateRange: `${mockTrip.startDate} — ${mockTrip.endDate}`,
+    membersLabel: `${mockTrip.travelers.length} 位旅伴`,
+    cities: mockTrip.route.map((name, index) => ({
+      id: `${name}-${index}`,
+      name,
+      dateLabel: mockTrip.dayPlans.find((day) => day.city === name)?.date.slice(5).replace('-', '/') ?? '',
+      isCurrent: name === currentDay.city,
+    })),
+    currentCity: currentDay.city,
+    currentDateLabel: currentDay.date,
+    currentDayLabel: `第 ${currentDay.dayNumber} 天，共 ${tripLength} 天`,
+    currentWeather: currentDay.weather,
+    routeSummary: mockTrip.subtitle,
+    tasks: mockTrip.tasks.map((task) => ({
+      id: task.id,
+      label: task.category === 'booking' ? '预约' : task.category === 'document' ? '资料' : task.category === 'packing' ? '行李' : '讨论',
+      detail: task.title,
+      status: task.completed ? '已完成' : task.category === 'discussion' ? '待确认' : '待处理',
+    })),
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.eyebrow}>旅行总览</Text>
-      <Text style={styles.title}>{mockTrip.name}</Text>
-      <Text style={styles.subtitle}>总览页面即将接入路线地图、城市顺序和待办状态。</Text>
-      <Link href="/day-plan" style={styles.link}>查看当天计划 →</Link>
-    </View>
+    <TripOverviewScreen
+      trip={trip}
+      onOpenToday={() => router.push('/day-plan')}
+      onNavigate={(destination) => {
+        if (destination === 'day-plan') router.push('/day-plan');
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.canvas },
-  eyebrow: { color: colors.accent, fontSize: typography.label, fontWeight: '700', marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: typography.display, fontWeight: '700', marginBottom: spacing.sm },
-  subtitle: { color: colors.muted, fontSize: typography.body, lineHeight: 22, maxWidth: 420 },
-  link: { marginTop: spacing.xl, color: colors.accent, fontSize: typography.body, fontWeight: '700' },
-});
